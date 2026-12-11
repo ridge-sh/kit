@@ -1,0 +1,11 @@
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+*.test
+*.out
+coverage.*
+
+go.work
+go.work.sum
