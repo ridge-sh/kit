@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Config describes PostgreSQL connection and pool settings.
@@ -16,7 +18,10 @@ import (
 // keep the default pgx values.
 //
 // SSLRootCert is a path to the CA certificate used with
-// sslmode verify-ca or verify-full.
+// sslmode verify-ca or verify-full. Configure, when set,
+// is called by Connect with the final pool config right
+// before the pool is created, so it can override anything,
+// e.g. AfterConnect or ConnConfig.Tracer.
 type Config struct {
 	Host        string
 	Port        int
@@ -32,6 +37,8 @@ type Config struct {
 	MaxConnIdleTime time.Duration
 
 	ConnectTimeout time.Duration
+
+	Configure func(*pgxpool.Config)
 }
 
 func (c Config) withDefaults() Config {

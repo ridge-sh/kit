@@ -141,3 +141,52 @@ func TestConnectInvalidSSLMode(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestConnectConfigureSeesFinalConfig(t *testing.T) {
+	var got *pgxpool.Config
+	pool, err := dbx.Connect(context.Background(), dbx.Config{
+		Host:           "127.0.0.1",
+		Port:           1,
+		SSLMode:        "disable",
+		MaxConns:       7,
+		ConnectTimeout: time.Second,
+		Configure:      func(pc *pgxpool.Config) { got = pc },
+	})
+	if err == nil {
+		pool.Close()
+		t.Fatal("expected error")
+	}
+	if got == nil {
+		t.Fatal("Configure was not called")
+	}
+	if got.MaxConns != 7 || got.ConnConfig.Port != 1 {
+		t.Fatalf("Configure got config before settings were applied: max %d, port %d", got.MaxConns, got.ConnConfig.Port)
+	}
+}
+
+func TestConnectConfigureOverrides(t *testing.T) {
+	cfg := testDatabase(t)
+	cfg.MaxConns = 10
+	cfg.Configure = func(pc *pgxpool.Config) {
+		pc.MaxConns = 3
+		pc.ConnConfig.RuntimeParams["application_name"] = "kit-test"
+	}
+
+	ctx := context.Background()
+	pool, err := dbx.Connect(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	if got := pool.Config().MaxConns; got != 3 {
+		t.Fatalf("got max conns %d, want 3", got)
+	}
+	var name string
+	if err := pool.QueryRow(ctx, "SHOW application_name").Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	if name != "kit-test" {
+		t.Fatalf("got application_name %q", name)
+	}
+}

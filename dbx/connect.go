@@ -30,6 +30,9 @@ func Connect(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 	if cfg.MaxConnIdleTime > 0 {
 		pc.MaxConnIdleTime = cfg.MaxConnIdleTime
 	}
+	if cfg.Configure != nil {
+		cfg.Configure(pc)
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, pc)
 	if err != nil {
