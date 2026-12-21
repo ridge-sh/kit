@@ -5,9 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
-	"net/url"
 	"os"
-	"strconv"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -124,19 +122,9 @@ func testDatabase(t *testing.T) dbx.Config {
 		t.Skip("KIT_TEST_DATABASE_URL not set")
 	}
 
-	u, err := url.Parse(raw)
+	cfg, err := dbx.ParseURL(raw)
 	if err != nil {
 		t.Fatalf("parse KIT_TEST_DATABASE_URL: %v", err)
-	}
-	port, _ := strconv.Atoi(u.Port())
-	password, _ := u.User.Password()
-	cfg := dbx.Config{
-		Host:     u.Hostname(),
-		Port:     port,
-		User:     u.User.Username(),
-		Password: password,
-		Database: u.Path[1:],
-		SSLMode:  u.Query().Get("sslmode"),
 	}
 
 	admin, err := sql.Open("pgx", cfg.URL())
