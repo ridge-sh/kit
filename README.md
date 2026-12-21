@@ -14,6 +14,8 @@ go get github.com/ridge-sh/kit
 |---|---|
 | `dbx` | PostgreSQL connection pool (`Connect`) and embedded goose migrations (`Migrator`: up, down, version, status) |
 | `httpx` | Router-independent middleware (`Logger` with request filters, `Recover`) and `/healthz` + `/readyz` endpoints |
+| `logx` | Builds a `slog` logger from text settings (level, `text` or `json` format) |
+| `pwhash` | Argon2id password hashing with rehash detection |
 | `dotenv` | Loads `.env` files without overriding variables that are already set |
 | `slicex` | Slice helpers such as `Map` |
 
