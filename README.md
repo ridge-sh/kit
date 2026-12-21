@@ -13,7 +13,7 @@ go get github.com/ridge-sh/kit
 | Package | What it does |
 |---|---|
 | `dbx` | PostgreSQL connection pool (`Connect`) and embedded goose migrations (`Migrate`) |
-| `httpx` | Router-independent middleware (`Logger`, `Recover`) and `/livez` + `/healthz` endpoints |
+| `httpx` | Router-independent middleware (`Logger` with request filters, `Recover`) and `/healthz` + `/readyz` endpoints |
 | `dotenv` | Loads `.env` files without overriding variables that are already set |
 | `slicex` | Slice helpers such as `Map` |
 

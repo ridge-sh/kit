@@ -46,6 +46,43 @@ func TestLogger(t *testing.T) {
 	}
 }
 
+func TestLoggerSkip(t *testing.T) {
+	tests := []struct {
+		name   string
+		skip   []httpx.SkipFunc
+		path   string
+		logged bool
+	}{
+		{"no skip", nil, "/healthz", true},
+		{"skip path", []httpx.SkipFunc{httpx.SkipPaths("/healthz", "/readyz")}, "/readyz", false},
+		{"other path", []httpx.SkipFunc{httpx.SkipPaths("/healthz", "/readyz")}, "/api/users", true},
+		{"skip path is exact", []httpx.SkipFunc{httpx.SkipPaths("/healthz")}, "/healthz/x", true},
+		{"only prefix match", []httpx.SkipFunc{httpx.OnlyPrefix("/api/")}, "/api/users", true},
+		{"only prefix miss", []httpx.SkipFunc{httpx.OnlyPrefix("/api/")}, "/docs", false},
+		{"any skip wins", []httpx.SkipFunc{httpx.OnlyPrefix("/api/"), httpx.SkipPaths("/api/ping")}, "/api/ping", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			called := false
+			h := httpx.Logger(newJSONLogger(&buf), tt.skip...)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				called = true
+				w.WriteHeader(http.StatusNoContent)
+			}))
+
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
+
+			if !called || rec.Code != http.StatusNoContent {
+				t.Fatalf("handler not served: called=%v code=%d", called, rec.Code)
+			}
+			if logged := buf.Len() > 0; logged != tt.logged {
+				t.Fatalf("logged=%v, want %v: %q", logged, tt.logged, buf.String())
+			}
+		})
+	}
+}
+
 func TestRecover(t *testing.T) {
 	var buf bytes.Buffer
 	h := httpx.Recover(newJSONLogger(&buf))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

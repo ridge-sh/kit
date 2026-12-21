@@ -47,18 +47,18 @@ func serveHealth(t *testing.T, h *httpx.Health, method, path string) (*httptest.
 func TestHealthLive(t *testing.T) {
 	h := httpx.NewHealth(nil, time.Second, failCheck("db"))
 
-	rec, body := serveHealth(t, h, http.MethodGet, "/livez")
+	rec, body := serveHealth(t, h, http.MethodGet, "/healthz")
 
 	if rec.Code != http.StatusOK || body.Status != "ok" {
 		t.Fatalf("unexpected response %d %q", rec.Code, rec.Body.String())
 	}
 	if body.Checks != nil {
-		t.Fatalf("livez must not run checks, got %v", body.Checks)
+		t.Fatalf("healthz must not run checks, got %v", body.Checks)
 	}
 }
 
 func TestHealthReadyNoChecks(t *testing.T) {
-	rec, body := serveHealth(t, httpx.NewHealth(nil, time.Second), http.MethodGet, "/healthz")
+	rec, body := serveHealth(t, httpx.NewHealth(nil, time.Second), http.MethodGet, "/readyz")
 
 	if rec.Code != http.StatusOK || body.Status != "ok" || len(body.Checks) != 0 {
 		t.Fatalf("unexpected response %d %q", rec.Code, rec.Body.String())
@@ -68,7 +68,7 @@ func TestHealthReadyNoChecks(t *testing.T) {
 func TestHealthReadyOK(t *testing.T) {
 	h := httpx.NewHealth(nil, time.Second, okCheck("db"), okCheck("cache"))
 
-	rec, body := serveHealth(t, h, http.MethodGet, "/healthz")
+	rec, body := serveHealth(t, h, http.MethodGet, "/readyz")
 
 	if rec.Code != http.StatusOK || body.Status != "ok" {
 		t.Fatalf("unexpected response %d %q", rec.Code, rec.Body.String())
@@ -82,7 +82,7 @@ func TestHealthReadyFail(t *testing.T) {
 	var buf bytes.Buffer
 	h := httpx.NewHealth(newJSONLogger(&buf), time.Second, okCheck("cache"), failCheck("db"))
 
-	rec, body := serveHealth(t, h, http.MethodGet, "/healthz")
+	rec, body := serveHealth(t, h, http.MethodGet, "/readyz")
 
 	if rec.Code != http.StatusServiceUnavailable || body.Status != "fail" {
 		t.Fatalf("unexpected response %d %q", rec.Code, rec.Body.String())
@@ -104,7 +104,7 @@ func TestHealthReadyTimeout(t *testing.T) {
 	h := httpx.NewHealth(slog.New(slog.DiscardHandler), 50*time.Millisecond, slow)
 
 	start := time.Now()
-	rec, body := serveHealth(t, h, http.MethodGet, "/healthz")
+	rec, body := serveHealth(t, h, http.MethodGet, "/readyz")
 
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("timeout not applied, took %v", elapsed)
@@ -132,7 +132,7 @@ func TestHealthReadyRunsChecksInParallel(t *testing.T) {
 		httpx.Check{Name: "b", Fn: wait},
 	)
 
-	rec, _ := serveHealth(t, h, http.MethodGet, "/healthz")
+	rec, _ := serveHealth(t, h, http.MethodGet, "/readyz")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("checks did not run in parallel: %d %q", rec.Code, rec.Body.String())
@@ -140,7 +140,7 @@ func TestHealthReadyRunsChecksInParallel(t *testing.T) {
 }
 
 func TestHealthHeaders(t *testing.T) {
-	for _, path := range []string{"/livez", "/healthz"} {
+	for _, path := range []string{"/healthz", "/readyz"} {
 		rec, _ := serveHealth(t, httpx.NewHealth(nil, time.Second), http.MethodGet, path)
 
 		if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
@@ -153,7 +153,7 @@ func TestHealthHeaders(t *testing.T) {
 }
 
 func TestHealthOnlyGet(t *testing.T) {
-	for _, path := range []string{"/livez", "/healthz"} {
+	for _, path := range []string{"/healthz", "/readyz"} {
 		rec, _ := serveHealth(t, httpx.NewHealth(nil, time.Second), http.MethodPost, path)
 
 		if rec.Code != http.StatusMethodNotAllowed {
@@ -165,7 +165,7 @@ func TestHealthOnlyGet(t *testing.T) {
 func TestHealthNilLogger(t *testing.T) {
 	h := httpx.NewHealth(nil, time.Second, failCheck("db"))
 
-	rec, _ := serveHealth(t, h, http.MethodGet, "/healthz")
+	rec, _ := serveHealth(t, h, http.MethodGet, "/readyz")
 
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503, got %d", rec.Code)

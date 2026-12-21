@@ -33,12 +33,13 @@ func NewHealth(logger *slog.Logger, timeout time.Duration, checks ...Check) *Hea
 	return &Health{checks: checks, timeout: timeout, logger: logger}
 }
 
-// Register adds GET /livez and GET /healthz to provided mux.
-// /livez always returns 200. /healthz runs all checks in
-// parallel and returns 503 when any of them fails.
+// Register adds GET /healthz and GET /readyz to provided mux.
+// /healthz is liveness and always returns 200 without
+// running checks. /readyz is readiness, it runs all checks
+// in parallel and returns 503 when any of them fails.
 func (h *Health) Register(mux *http.ServeMux) {
-	mux.HandleFunc("GET /livez", h.live)
-	mux.HandleFunc("GET /healthz", h.ready)
+	mux.HandleFunc("GET /healthz", h.live)
+	mux.HandleFunc("GET /readyz", h.ready)
 }
 
 func (h *Health) live(w http.ResponseWriter, _ *http.Request) {
